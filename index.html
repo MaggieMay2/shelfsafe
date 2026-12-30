@@ -369,6 +369,20 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
 .account-facts dd { font-size: var(--step--1); }
 @media (max-width: 640px) { .tabs a { font-size: 0.9rem; padding: 0.6rem 0.1rem; } }
 
+/* Round 1: search by, strength, prices, product editing */
+.search-row { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+.search-row .search { margin-bottom: 0; flex: 1; min-width: 0; }
+.search-by { min-height: 44px; padding: 0.4rem 0.5rem; font: inherit; font-size: var(--step--1); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--ink); max-width: 42%; }
+.strength-line { margin: 0 0 0.5rem; color: var(--ink-soft); }
+.pricing { display: grid; gap: 0.75rem; margin: 0; padding: 0.75rem; border: 1px solid var(--rule); border-radius: var(--radius); }
+.pricing legend { font-weight: 700; font-size: var(--step--1); padding: 0 0.3rem; }
+.pricing .hint { margin: 0; }
+.cost-line { margin: 0; font-size: var(--step--1); }
+.cost-line:empty { display: none; }
+.edit-product { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+.edit-product summary { cursor: pointer; font-weight: 600; color: var(--green); }
+.fact small { font-size: 0.72rem; font-weight: 400; }
+
 .err-detail { display: block; margin-top: 0.4rem; font-weight: 400; font-size: 0.75rem; color: var(--ink-soft); overflow-wrap: anywhere; }
 .retry { display: block; margin-top: 0.5rem; }
 
@@ -614,36 +628,40 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
       { id: "s3", name: "Eastgate Drugs Ltd", contact: "Emeka Nwosu", phone: "08000000003", leadDays: 10 },
       { id: "s4", name: "Crescent Health Wholesale", contact: "Funke Adeyemi", phone: "08000000004", leadDays: 21 }
     ];
-    // [name, unit, supplier, monthly use, [[batch, days to expiry, qty on hand], ...]]
+    // [name, unit, supplier, monthly use, [[batch, days to expiry, qty on hand], ...], sample price per unit (₦), units per carton]
+    // Prices are made-up sample figures, only to show how costs and stock value work.
     const items = [
-      ["Amoxicillin 500 mg capsules", "capsules", "s1", 220, [["AMX2304", 70, 300], ["AMX2311", 400, 500]]],
-      ["Artemether/Lumefantrine 20/120 mg tablets", "packs", "s2", 40, [["ALU5521", -12, 18], ["ALU5602", 210, 60]]],
-      ["Paracetamol 500 mg tablets", "tablets", "s1", 900, [["PCM8812", 520, 950]]],
-      ["Metformin 500 mg tablets", "tablets", "s3", 300, [["MET1107", 150, 330]]],
-      ["Amlodipine 10 mg tablets", "tablets", "s3", 60, [["AML4410", 45, 280]]],
-      ["Ciprofloxacin 500 mg tablets", "tablets", "s2", 90, [["CIP0920", 120, 70]]],
-      ["Oral rehydration salts sachets", "sachets", "s4", 50, [["ORS3301", 300, 110]]],
-      ["Ibuprofen 400 mg tablets", "tablets", "s1", 200, [["IBU7705", 25, 120], ["IBU7790", 330, 300]]],
-      ["Timolol 0.5% eye drops, 5 ml", "bottles", "s4", 10, [["TIM2208", 160, 24]]],
-      ["Chloramphenicol 0.5% eye drops, 10 ml", "bottles", "s4", 12, [["CHL6612", 80, 25]]],
-      ["Vitamin C 100 mg tablets", "tablets", "s3", 250, [["VTC9001", 600, 520]]],
-      ["Lisinopril 10 mg tablets", "tablets", "s2", 70, [["LIS3318", 250, 150]]]
+      ["Amoxicillin 500 mg capsules", "capsules", "s1", 220, [["AMX2304", 70, 300], ["AMX2311", 400, 500]], 40, 500],
+      ["Artemether/Lumefantrine 20/120 mg tablets", "packs", "s2", 40, [["ALU5521", -12, 18], ["ALU5602", 210, 60]], 1500, 50],
+      ["Paracetamol 500 mg tablets", "tablets", "s1", 900, [["PCM8812", 520, 950]], 5, 1000],
+      ["Metformin 500 mg tablets", "tablets", "s3", 300, [["MET1107", 150, 330]], 15, 1000],
+      ["Amlodipine 10 mg tablets", "tablets", "s3", 60, [["AML4410", 45, 280]], 20, 500],
+      ["Ciprofloxacin 500 mg tablets", "tablets", "s2", 90, [["CIP0920", 120, 70]], 60, 500],
+      ["Oral rehydration salts sachets", "sachets", "s4", 50, [["ORS3301", 300, 110]], 150, 100],
+      ["Ibuprofen 400 mg tablets", "tablets", "s1", 200, [["IBU7705", 25, 120], ["IBU7790", 330, 300]], 10, 1000],
+      ["Timolol 0.5% eye drops, 5 ml", "bottles", "s4", 10, [["TIM2208", 160, 24]], 2500, 20],
+      ["Chloramphenicol 0.5% eye drops, 10 ml", "bottles", "s4", 12, [["CHL6612", 80, 25]], 800, 20],
+      ["Vitamin C 100 mg tablets", "tablets", "s3", 250, [["VTC9001", 600, 520]], 3, 1000],
+      ["Lisinopril 10 mg tablets", "tablets", "s2", 70, [["LIS3318", 250, 150]], 25, 500],
+      ["Omeprazole 20 mg capsules", "capsules", "s1", 150, [["OME0712", 200, 0]], 30, 500]
     ];
     const products = [], batches = [], receipts = [], issues = [];
-    items.forEach(([name, unit, supplierId, monthly, bs], i) => {
+    items.forEach(([name, unit, supplierId, monthly, bs, unitCost, perCarton], i) => {
       const pid = "p" + (i + 1);
-      products.push({ id: pid, name, unit, supplierId });
+      products.push({ id: pid, name, strength: parseStrength(name), unit, supplierId, lastPerCarton: perCarton, lastPricePerCarton: unitCost * perCarton });
       const lead = suppliers.find((s) => s.id === supplierId).leadDays;
       bs.forEach(([batchNo, days, qty], j) => {
         const bid = pid + "b" + (j + 1);
         const expiry = iso(addDays(t, days));
         // Older batches were received earlier: batch 1 about 5 months ago, batch 2 about 3 months ago
         const receivedOn = addDays(t, -(120 - j * 70 + ((i * 17) % 90)));
-        batches.push({ id: bid, productId: pid, batchNo, expiry, qty, receivedOn: iso(receivedOn), supplierId });
+        batches.push({ id: bid, productId: pid, batchNo, expiry, qty, receivedOn: iso(receivedOn), supplierId,
+          unitCost, unitsPerCarton: perCarton, pricePerCarton: unitCost * perCarton });
         const orderedOn = addDays(receivedOn, -(lead + ((i + j) % 3) - 1));
         receipts.push({
           id: "r" + bid, productId: pid, batchNo, expiry, supplierId,
-          qty: qty + Math.round(monthly * 1.5), orderedOn: iso(orderedOn), receivedOn: iso(receivedOn)
+          qty: qty + Math.round(monthly * 1.5), orderedOn: iso(orderedOn), receivedOn: iso(receivedOn),
+          unitCost, totalCost: (qty + Math.round(monthly * 1.5)) * unitCost
         });
       });
       // Weekly issues over the last 17 weeks, so average monthly use (AMC) can be worked out
@@ -655,14 +673,19 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     });
     // One order already placed and waiting for delivery
     const orders = [{ id: "o1", productId: "p4", supplierId: "s3", qty: 900, orderedOn: iso(addDays(t, -4)), expectedOn: iso(addDays(t, 6)), status: "open" }];
-    return { version: 3, isSample: true, suppliers, products, batches, receipts, issues, orders,
+    // Requests for drugs the pharmacy doesn't stock yet
+    const requests = [
+      { id: "q1", name: "Esomeprazole", strength: "40 mg", note: "Customers with ulcers keep asking", requestedBy: "Sample staff", count: 3, date: iso(addDays(t, -9)), status: "open" },
+      { id: "q2", name: "Cetirizine", strength: "10 mg", note: "Allergy season", requestedBy: "Sample staff", count: 2, date: iso(addDays(t, -3)), status: "open" }
+    ];
+    return { version: 3, isSample: true, suppliers, products, batches, receipts, issues, orders, requests, removals: [],
       settings: { safetyMonths: 1, reviewMonths: 1 } };
   }
 
   // A brand-new pharmacy account starts empty, with default stock rules
   function emptyData(pharmacyName) {
     return { version: 3, isSample: false, pharmacyName: pharmacyName || "", suppliers: [], products: [], batches: [],
-      receipts: [], issues: [], orders: [], removals: [], settings: { safetyMonths: 1, reviewMonths: 1 }, updatedAt: 0 };
+      receipts: [], issues: [], orders: [], removals: [], requests: [], settings: { safetyMonths: 1, reviewMonths: 1 }, updatedAt: 0 };
   }
 
   /* ---------- Storage ----------
@@ -700,7 +723,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
   /* ---------- Accounts and cloud backup (Firebase Authentication + Cloud Firestore) ----------
      Each pharmacy's records live at pharmacies/{its user id}. Firestore security rules allow a
      signed-in user to read and write only their own pharmacy. Pack photos stay on the device. */
-  const SYNC_KEYS = ["suppliers", "products", "batches", "receipts", "issues", "orders", "removals", "settings"];
+  const SYNC_KEYS = ["suppliers", "products", "batches", "receipts", "issues", "orders", "removals", "requests", "settings"];
   let cloudPromise = null;
   function cloud() {
     if (cloudPromise) return cloudPromise;
@@ -939,11 +962,11 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     const st = statusOf(batch.expiry);
     const what = product.unit;
     if (st === "expired") {
-      return greet(supplier) + ", we have " + batch.qty + " " + what + " of " + product.name +
+      return greet(supplier) + ", we have " + batch.qty + " " + what + " of " + nameOf(product) +
         " (batch " + batch.batchNo + ") that expired on " + fmtDate(batch.expiry) +
         ". Please can we arrange a return or credit note? Thank you.";
     }
-    return greet(supplier) + ", we have " + batch.qty + " " + what + " of " + product.name +
+    return greet(supplier) + ", we have " + batch.qty + " " + what + " of " + nameOf(product) +
       " (batch " + batch.batchNo + ") expiring on " + fmtDate(batch.expiry) +
       ". Can we arrange a swap for a later batch? Thank you.";
   }
@@ -959,6 +982,68 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
       '<span class="status-text s-' + st + '">' + STATUS[st].label + "</span>";
   }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+  /* ---------- Strength, prices and out-of-stock (plain code, never AI) ---------- */
+  // Pull the strength out of a product name, e.g. "Amoxicillin 500 mg capsules" -> "500 mg"
+  function parseStrength(name) {
+    const m = String(name || "").match(/\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)*\s*(?:mg|mcg|µg|g|ml|iu|units?|%)(?:\s*\/\s*\d*\s*ml)?/i);
+    return m ? m[0].replace(/\s+/g, " ").trim() : "";
+  }
+  // The name shown everywhere: name plus strength, unless the name already includes it
+  function nameOf(p) {
+    if (!p) return "";
+    const s = String(p.strength || "").trim();
+    if (!s) return p.name;
+    const squash = (t) => String(t).toLowerCase().replace(/\s/g, "");
+    if (squash(p.name).includes(squash(s))) return p.name;
+    const inName = parseStrength(p.name);   // the name holds an older strength: show the current one in its place
+    return inName ? p.name.replace(inName, s) : p.name + " " + s;
+  }
+  function fmtMoney(n) { return "₦" + Math.round(n).toLocaleString("en-NG"); }
+  // "tablets" -> "tablet", "packs" -> "pack" (for "per tablet")
+  function singular(unit) { return String(unit || "unit").replace(/(ches|xes)$/, (m) => m.slice(0, -2)).replace(/s$/, ""); }
+  // Cost of one counting unit of a batch, if the price was recorded
+  function lastUnitCost(p) {
+    const priced = db.batches.filter((b) => b.productId === p.id && unitCostOf(b)).sort((a, b) => (a.receivedOn || "").localeCompare(b.receivedOn || ""));
+    if (priced.length) return unitCostOf(priced[priced.length - 1]);
+    return p.lastPricePerCarton && p.lastPerCarton ? p.lastPricePerCarton / p.lastPerCarton : null;
+  }
+  function unitCostOf(b) { return b && typeof b.unitCost === "number" && b.unitCost > 0 ? b.unitCost : null; }
+  // Value of usable stock on hand; "complete" is false when some batches have no price recorded
+  function stockValue(pid) {
+    let value = 0, complete = true, any = false;
+    liveBatches(pid).filter((b) => statusOf(b.expiry) !== "expired").forEach((b) => {
+      const c = unitCostOf(b);
+      if (c) { value += b.qty * c; any = true; } else complete = false;
+    });
+    return { value, complete, any };
+  }
+  // Out of stock: no usable (unexpired) stock. Since when? The last time stock went out:
+  // the last issue or removal, or the day the last batch on the shelf expired.
+  function outOfStockSince(p) {
+    const usable = liveBatches(p.id).filter((b) => statusOf(b.expiry) !== "expired");
+    if (usable.length) return null;
+    const dates = [];
+    db.issues.forEach((i) => { if (i.productId === p.id) dates.push(i.date); });
+    (db.removals || []).forEach((r) => { if (r.productId === p.id) dates.push(r.date); });
+    liveBatches(p.id).forEach((b) => dates.push(b.expiry));
+    if (!dates.length) return { never: true };
+    const since = dates.sort().slice(-1)[0];
+    return { since, days: Math.max(0, Math.round((today() - parse(since)) / DAY)) };
+  }
+  function oosText(o) {
+    if (!o) return "";
+    if (o.never) return "Not stocked yet";
+    return o.days === 0 ? "Out of stock since today" : "Out of stock for " + plural(o.days, "day", "days");
+  }
+  // Fill in fields added in later versions, so older records keep working
+  function normalizeDb(d) {
+    if (!d) return d;
+    d.requests = d.requests || [];
+    d.removals = d.removals || [];
+    (d.products || []).forEach((p) => { if (p.strength === undefined) p.strength = parseStrength(p.name); });
+    return d;
+  }
   let toastTimer;
   function toast(msg) {
     const el = document.getElementById("toast");
@@ -972,13 +1057,31 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     const l = levelsOf(p);
     if (!["out", "safety", "reorder", "over"].includes(l.status) && !l.onOrder) return "";
     let txt = LEVEL[l.status].label, cls = LEVEL[l.status].cls;
+    if (l.status === "out") { const o = outOfStockSince(p); if (o) txt = oosText(o); }
     if (l.status === "ok" || l.status === "nodata") { txt = "On order"; cls = "s-ok"; }
     else if (l.covered) txt += ", on order";
     return ' · <strong class="' + cls + '">' + txt + "</strong>";
   }
 
   /* ---------- Stock list ---------- */
-  let stockFilter = "all", stockQuery = "";
+  let stockFilter = "all", stockQuery = "", stockSearchBy = "name";
+  const SEARCH_BY = [["name", "Product name"], ["brand", "Brand"], ["strength", "Strength"], ["supplier", "Supplier"], ["expiry", "Expiry date"]];
+  function searchPlaceholder() {
+    return { name: "Search by product name", brand: "Search by brand or manufacturer", strength: "Search by strength, e.g. 500 mg",
+      supplier: "Search by supplier", expiry: "Search by expiry, e.g. 03/2027, Mar 2027 or 2027" }[stockSearchBy];
+  }
+  // Does a product match the search words, for the chosen kind of search?
+  function matchesSearch(p, q, by) {
+    const has = (t) => String(t || "").toLowerCase().includes(q);
+    const bs = liveBatches(p.id);
+    if (by === "brand") return bs.some((b) => has(b.brand));
+    if (by === "strength") { const sq = q.replace(/\s/g, ""); return String(p.strength || parseStrength(p.name)).toLowerCase().replace(/\s/g, "").includes(sq); }
+    if (by === "supplier") { const sup = supplierOf(p); return has(sup && sup.name) || bs.some((b) => { const s2 = db.suppliers.find((x) => x.id === b.supplierId); return has(s2 && s2.name); }); }
+    if (by === "expiry") return bs.some((b) => { const d = parse(b.expiry);
+      return has(fmtExp(b.expiry)) || has(d.toLocaleDateString("en-GB", { month: "short", year: "numeric" })) || has(d.toLocaleDateString("en-GB", { month: "long", year: "numeric" })); });
+    return has(nameOf(p));
+  }
+  function openRequests() { return (db.requests || []).filter((r) => r.status === "open"); }
   let installPrompt = null;
   // True when ShelfSafe is already open as an installed app (its own window or home-screen icon)
   function isInstalled() {
@@ -1002,8 +1105,8 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     const nM3 = flagged.filter((b) => statusOf(b.expiry) === "m3").length;
 
     const rows = db.products.map((p) => ({ p, s: productSummary(p) }));
-    const counts = { all: rows.length, expired: 0, m3: 0, m6: 0, ok: 0 };
-    rows.forEach((r) => { if (r.s.status) counts[r.s.status]++; });
+    const counts = { all: rows.length, expired: 0, m3: 0, m6: 0, ok: 0, out: 0 };
+    rows.forEach((r) => { if (r.s.status) counts[r.s.status]++; r.oos = outOfStockSince(r.p); if (r.oos) counts.out++; });
 
     let bannerHtml = "";
     const nReorder = db.products.filter(needsReorder).length;
@@ -1016,14 +1119,14 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
         '.</p><a class="btn btn-small" href="#/reminders">See reminders</a></div>';
     }
 
-    const filters = [["all", "All"], ["expired", "Expired"], ["m3", "Under 3 months"], ["m6", "Under 6 months"], ["ok", "OK"]]
+    const filters = [["all", "All"], ["out", "Out of stock"], ["expired", "Expired"], ["m3", "Under 3 months"], ["m6", "Under 6 months"], ["ok", "OK"]]
       .map(([k, label]) => '<button class="filter" data-filter="' + k + '" aria-pressed="' + (stockFilter === k) + '">' +
         label + " (" + counts[k] + ")</button>").join("");
 
     const q = stockQuery.trim().toLowerCase();
     const shown = rows
-      .filter((r) => stockFilter === "all" || r.s.status === stockFilter)
-      .filter((r) => !q || r.p.name.toLowerCase().includes(q))
+      .filter((r) => stockFilter === "all" || (stockFilter === "out" ? !!r.oos : r.s.status === stockFilter))
+      .filter((r) => !q || matchesSearch(r.p, q, stockSearchBy))
       .sort((a, b) => {
         if (!a.s.next) return 1; if (!b.s.next) return -1;
         return a.s.next.expiry.localeCompare(b.s.next.expiry);
@@ -1037,10 +1140,10 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
         '<span class="batch-qty">' + b.qty.toLocaleString() + " " + esc(p.unit) + "</span>" +
         '<span class="batch-exp s-' + statusOf(b.expiry) + '">exp ' + fmtExp(b.expiry) + "</span></li>").join("");
       return '<li><a class="row" href="#/product/' + p.id + '">' +
-        '<span class="row-title">' + esc(p.name) + "</span>" +
-        '<span class="row-side">' + (s.next ? stamp(s.next.expiry) : '<span class="status-text">Out of stock</span>') + "</span>" +
-        '<span class="row-meta">' + s.onHand.toLocaleString() + " " + esc(p.unit) + " in stock" + levelBadge(p) +
-        (sup ? " · " + esc(sup.name) : "") + "</span>" +
+        '<span class="row-title">' + esc(nameOf(p)) + "</span>" +
+        '<span class="row-side">' + (s.next ? stamp(s.next.expiry) : '<span class="status-text s-expired">Out of stock</span>') + "</span>" +
+        '<span class="row-meta">' + [s.onHand ? s.onHand.toLocaleString() + " " + esc(p.unit) + " in stock" : "", levelBadge(p).replace(/^ · /, ""),
+          sup ? esc(sup.name) : ""].filter(Boolean).join(" · ") + "</span>" +
         (lines ? '<ul class="batch-lines">' + lines + "</ul>" : "") + "</a></li>";
     }).join("") : !db.products.length
       ? '<li class="empty">No products yet. ' + (db.suppliers.length ? "" : 'First add the companies you buy from on the <a href="#/suppliers">Suppliers</a> page. Then ') +
@@ -1056,10 +1159,13 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
       "<h1>Stock</h1>" +
       '<p class="lede">Every product, with the batch that expires soonest shown first.</p>' + demoNote +
       '<div class="btn-row actions"><a class="btn" href="#/receive">Receive stock</a>' +
+      '<a class="btn btn-quiet" href="#/requests">Requests' + (openRequests().length ? " (" + openRequests().length + ")" : "") + "</a>" +
       '<button type="button" class="btn btn-quiet install-btn"' + (isInstalled() ? " hidden" : "") + ">Install app</button></div>" +
       bannerHtml +
       '<div class="filters" role="group" aria-label="Filter by expiry">' + filters + "</div>" +
-      '<input class="search" type="search" placeholder="Search products" aria-label="Search products" value="' + esc(stockQuery) + '">' +
+      '<div class="search-row"><select class="search-by" aria-label="Search by">' + SEARCH_BY.map(([k, label]) =>
+        '<option value="' + k + '"' + (stockSearchBy === k ? " selected" : "") + ">" + label + "</option>").join("") + "</select>" +
+      '<input class="search" type="search" placeholder="' + esc(searchPlaceholder()) + '" aria-label="Search" value="' + esc(stockQuery) + '"></div>' +
       '<ul class="ledger">' + list + "</ul>" +
       '<div class="footnote"><p>' + (mode === "account"
         ? 'Records are saved on this device and backed up to your account (<a href="#/account">Account</a>). Pack photos stay on this device.'
@@ -1072,6 +1178,9 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     view.querySelectorAll(".filter").forEach((b) => b.addEventListener("click", () => {
       stockFilter = b.dataset.filter; renderStock();
     }));
+    view.querySelector(".search-by").addEventListener("change", (e) => {
+      stockSearchBy = e.target.value; renderStock(); view.querySelector(".search").focus();
+    });
     const search = view.querySelector(".search");
     search.addEventListener("input", () => {
       stockQuery = search.value;
@@ -1099,13 +1208,15 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     if (!p) { view.innerHTML = '<a class="back" href="#/stock">Back to stock</a><p class="empty">That product isn\'t on this device.</p>'; return; }
     const s = productSummary(p);
     const sup = supplierOf(p);
+    const sv = stockValue(p.id), oos = outOfStockSince(p);
     const arrival = {}; batchesByArrival(p.id).forEach((b) => { arrival[b.id] = b.n; });
     const firstUsable = s.batches.find((b) => statusOf(b.expiry) !== "expired");
     const batchRows = s.batches.length ? s.batches.map((b) =>
       '<tr><td class="pack">' + (b.hasPhoto
         ? '<button class="thumb-btn" data-open="' + b.id + '" aria-label="View pack photo for batch ' + arrival[b.id] + '"><img class="thumb" data-photo="' + b.id + '" alt="" hidden></button>'
         : '<label class="add-photo" title="Add a photo of this batch">Add photo<input type="file" accept="image/jpeg,image/png" capture="environment" data-batch="' + b.id + '" hidden></label>') + "</td>" +
-      "<td><strong>Batch " + arrival[b.id] + '</strong><br><span class="phone">' + esc(b.batchNo) + (b.brand ? " · " + esc(b.brand) : "") + "</span>" +
+      "<td><strong>Batch " + arrival[b.id] + '</strong><br><span class="phone">' + esc(b.batchNo) + (b.brand ? " · " + esc(b.brand) : "") +
+        (unitCostOf(b) ? " · " + fmtMoney(unitCostOf(b)) + " per " + esc(singular(p.unit)) : "") + "</span>" +
       (b === firstUsable ? '<span class="fefo-tag" title="First expiry, first out">Issue first</span>' : "") +
       (statusOf(b.expiry) === "expired" ? '<br><button class="btn btn-quiet btn-small remove-batch" data-batch="' + b.id + '">Remove from stock</button>' : "") + "</td>" +
       "<td>" + (b.receivedOn ? fmtDate(b.receivedOn) : "Not recorded") + "</td>" +
@@ -1116,7 +1227,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     let supplierHtml = '<p class="empty">No supplier saved.</p>';
     if (sup) {
       const msg = s.next ? supplierMessage(sup, p, s.next)
-        : greet(sup) + ", we'd like to reorder " + p.name + ". Thank you.";
+        : greet(sup) + ", we'd like to reorder " + nameOf(p) + ". Thank you.";
       supplierHtml = '<div class="supplier-line"><p><strong>' + esc(sup.name) + '</strong><br><span class="phone">' + (sup.contact ? esc(sup.contact) + " · " : "") + esc(sup.phone) + "</span></p>" +
         '<div class="btn-row"><a class="btn btn-quiet btn-small" href="' + telLink(sup.phone) + '">Call</a>' +
         '<a class="btn btn-small" target="_blank" rel="noopener" href="' + waLink(sup.phone, msg) + '">WhatsApp</a></div></div>';
@@ -1124,17 +1235,24 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
 
     view.innerHTML =
       '<a class="back" href="#/stock">Back to stock</a>' +
-      "<h1>" + esc(p.name) + "</h1>" +
+      "<h1>" + esc(nameOf(p)) + "</h1>" + (p.strength ? '<p class="strength-line">Strength: <strong>' + esc(p.strength) + "</strong> · counted in " + esc(p.unit) + "</p>" : "") +
       '<div class="facts">' +
       '<div class="fact"><span>On hand</span><strong>' + s.onHand.toLocaleString() + "</strong> " + esc(p.unit) + "</div>" +
       '<div class="fact"><span>Batches</span><strong>' + s.batches.length + "</strong></div>" +
       '<div class="fact"><span>Next expiry</span><strong>' + (s.next ? fmtDate(s.next.expiry) : "None") + "</strong></div>" +
-      "</div>" +
+      (sv.any ? '<div class="fact"><span>Stock value</span><strong>' + fmtMoney(sv.value) + "</strong>" + (sv.complete ? "" : '<br><small class="phone">some batches have no price</small>') + "</div>" : "") +
+      "</div>" + (oos ? '<p class="projection is-bad">' + oosText(oos) + (oos.since ? " (since " + fmtDate(oos.since) + ")" : "") + ". Place an order to restock.</p>" : "") +
       stockLevelHtml(p) +
       "<h2>Batches, in the order to issue them</h2>" + expiryRiskHtml(p) +
       '<table class="table"><thead><tr><th>Pack</th><th>Batch</th><th>Received</th><th>Expiry</th><th class="num">Qty</th></tr></thead><tbody>' + batchRows + "</tbody></table>" +
       "<h2>Supplier</h2>" + supplierHtml +
-      "<h2>Recent movements</h2>" + movementsHtml(p);
+      "<h2>Recent movements</h2>" + movementsHtml(p) +
+      '<details class="edit-product"><summary>Edit product details</summary><form class="form" id="product-form">' +
+      '<label>Product name<input name="name" value="' + esc(p.name) + '" required></label>' +
+      '<label>Strength<input name="strength" value="' + esc(p.strength || "") + '" placeholder="e.g. 500 mg, 0.5%, 250 mg/5 ml"></label>' +
+      '<label>Counted in<select name="unit">' + UNITS.concat(UNITS.includes(p.unit) ? [] : [p.unit]).map((u) => "<option" + (u === p.unit ? " selected" : "") + ">" + esc(u) + "</option>").join("") + "</select></label>" +
+      '<label>Usual supplier<select name="supplierId">' + db.suppliers.map((x) => '<option value="' + x.id + '"' + (x.id === p.supplierId ? " selected" : "") + ">" + esc(x.name) + "</option>").join("") + "</select></label>" +
+      '<div class="btn-row"><button class="btn btn-small" type="submit">Save product</button></div></form></details>';
 
     const actions = document.createElement("div");
     actions.className = "btn-row actions";
@@ -1143,6 +1261,14 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
       (s.onHand ? '<a class="btn btn-quiet" href="#/issue/' + p.id + '">Issue stock</a>' : "");
     view.querySelector(".facts").after(actions);
 
+    view.querySelector("#product-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const f = e.target, name = f.name.value.trim();
+      if (!name) return toast("Enter the product name.");
+      p.name = name; p.strength = f.strength.value.trim(); p.unit = f.unit.value;
+      if (f.supplierId.value) p.supplierId = f.supplierId.value;
+      db.isSample = false; save(); renderProduct(p.id); toast("Product details saved");
+    });
     view.querySelectorAll("input[data-batch]").forEach((inp) => inp.addEventListener("change", async () => {
       const file = inp.files[0]; if (!file) return;
       try {
@@ -1232,7 +1358,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
       return '<li class="order"><div><strong>' + fmtNum(o.qty) + " " + esc(p.unit) + "</strong> from " + esc(sup ? sup.name : "supplier") +
         '<div class="row-meta">Ordered ' + fmtDate(o.orderedOn) + " · expected " + fmtDate(o.expectedOn) + " · " + due + "</div></div>" +
         '<div class="btn-row"><a class="btn btn-small" href="#/receive/' + p.id + "/" + o.id + '">Mark as delivered</a>' +
-        (sup ? '<a class="btn btn-quiet btn-small" target="_blank" rel="noopener" href="' + waLink(sup.phone, greet(sup) + ", following up on our order of " + o.qty + " " + p.unit + " of " + p.name + " placed on " + fmtDate(o.orderedOn) + ". When can we expect delivery? Thank you.") + '">Follow up</a>' : "") +
+        (sup ? '<a class="btn btn-quiet btn-small" target="_blank" rel="noopener" href="' + waLink(sup.phone, greet(sup) + ", following up on our order of " + o.qty + " " + p.unit + " of " + nameOf(p) + " placed on " + fmtDate(o.orderedOn) + ". When can we expect delivery? Thank you.") + '">Follow up</a>' : "") +
         '<button class="btn btn-quiet btn-small cancel-order" data-order="' + o.id + '">Cancel</button></div></li>';
     }).join("") + "</ul>";
   }
@@ -1243,8 +1369,9 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     const risk = expiryRisk(p.id, amc);
     if (!risk.length) return "";
     const total = risk.reduce((n, x) => n + x.atRisk, 0);
+    const lost = risk.reduce((n, x) => n + (unitCostOf(x.batch) ? x.atRisk * unitCostOf(x.batch) : 0), 0);
     return '<p class="projection is-warn">Expiry risk: at current use, about ' + fmtNum(total) + " " + esc(p.unit) +
-      " will expire before they're used (" + risk.map((x) => "batch " + esc(x.batch.batchNo) + ": " + fmtNum(x.atRisk)).join(", ") +
+      (lost ? " (worth about " + fmtMoney(lost) + ")" : "") + " will expire before they're used (" + risk.map((x) => "batch " + esc(x.batch.batchNo) + ": " + fmtNum(x.atRisk)).join(", ") +
       "). Ask the supplier for a swap, or move them to a busier outlet.</p>";
   }
 
@@ -1258,17 +1385,25 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     view.innerHTML =
       '<a class="back" href="#/product/' + p.id + '">Back</a>' +
       "<h1>Place order</h1>" +
-      '<p class="lede">' + esc(p.name) + ". Record an order you've sent, so ShelfSafe can track it until it's delivered." +
+      '<p class="lede">' + esc(nameOf(p)) + ". Record an order you've sent, so ShelfSafe can track it until it's delivered." +
       (l.amc ? " Suggested quantity: " + (l.reorderQty ? fmtNum(l.reorderQty) + " " + esc(p.unit) + ", to bring stock up to the maximum." : "none needed right now.") : "") + "</p>" +
       '<form class="form" id="order-form" novalidate>' +
       '<label>Supplier<select name="supplierId">' + db.suppliers.map((x) =>
         '<option value="' + x.id + '"' + (x.id === p.supplierId ? " selected" : "") + ">" + esc(x.name) + "</option>").join("") + "</select></label>" +
       '<label>Quantity (' + esc(p.unit) + ')<input name="qty" type="number" min="1" inputmode="numeric" value="' + suggested + '" required></label>' +
+      '<p class="cost-line" id="order-cost" aria-live="polite"></p>' +
       '<label>Date ordered<input name="orderedOn" type="date" value="' + t + '" max="' + t + '" required></label>' +
       '<label>Expected delivery<input name="expectedOn" type="date" value="' + iso(addDays(today(), l.lead.days)) + '" required></label>' +
       '<label class="check"><input type="checkbox" name="send" checked> Send the order to the supplier on WhatsApp</label>' +
       '<div class="btn-row"><button class="btn" type="submit">Save order</button></div></form>';
     const form = view.querySelector("#order-form");
+    // Estimated cost, from the latest price paid for this product
+    const lastCost = lastUnitCost(p);
+    const showCost = () => {
+      const q = parseInt(form.qty.value, 10) || 0;
+      view.querySelector("#order-cost").innerHTML = lastCost && q ? "Estimated cost: <strong>" + fmtMoney(q * lastCost) + "</strong> at the last price paid (" + fmtMoney(lastCost) + " per " + esc(singular(p.unit)) + ")" : "";
+    };
+    form.qty.addEventListener("input", showCost); showCost();
     form.orderedOn.addEventListener("change", () => {
       if (form.orderedOn.value) form.expectedOn.value = iso(addDays(parse(form.orderedOn.value), l.lead.days));
     });
@@ -1283,7 +1418,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
       db.orders.push(o); db.isSample = false; save();
       const sup = db.suppliers.find((x) => x.id === o.supplierId);
       if (form.send.checked && sup) {
-        window.open(waLink(sup.phone, greet(sup) + ", please supply " + qty + " " + p.unit + " of " + p.name + ". Thank you."), "_blank", "noopener");
+        window.open(waLink(sup.phone, greet(sup) + ", please supply " + qty + " " + p.unit + " of " + nameOf(p) + ". Thank you."), "_blank", "noopener");
       }
       toast("Order saved. It shows as on order until delivered.");
       location.hash = "#/product/" + p.id;
@@ -1293,7 +1428,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
   function movementsHtml(p) {
     const moves = [];
     db.receipts.filter((r) => r.productId === p.id).forEach((r) =>
-      moves.push({ date: r.receivedOn, text: "Received from " + ((db.suppliers.find((x) => x.id === r.supplierId) || {}).name || "supplier") + " · batch " + r.batchNo, qty: "+" + r.qty.toLocaleString() }));
+      moves.push({ date: r.receivedOn, text: "Received from " + ((db.suppliers.find((x) => x.id === r.supplierId) || {}).name || "supplier") + " · batch " + r.batchNo + (r.totalCost ? " · " + fmtMoney(r.totalCost) : ""), qty: "+" + r.qty.toLocaleString() }));
     db.issues.filter((r) => r.productId === p.id).forEach((r) =>
       moves.push({ date: r.date, text: "Issued" + (r.to ? " to " + r.to : ""), qty: "−" + r.qty.toLocaleString() }));
     (db.removals || []).filter((r) => r.productId === p.id).forEach((r) =>
@@ -1353,10 +1488,11 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
       ? '<input type="hidden" name="productId" value="' + p.id + '">'
       : '<label>Product<select name="productId" id="product-select">' +
         '<option value="">Choose a product</option>' +
-        db.products.slice().sort((a, b) => a.name.localeCompare(b.name)).map((x) => '<option value="' + x.id + '">' + esc(x.name) + "</option>").join("") +
+        db.products.slice().sort((a, b) => nameOf(a).localeCompare(nameOf(b))).map((x) => '<option value="' + x.id + '">' + esc(nameOf(x)) + "</option>").join("") +
         '<option value="new">+ New product</option></select></label>' +
         '<div id="new-product" class="form" hidden>' +
-        '<label>Product name and strength<input name="newName" placeholder="e.g. Amoxicillin 500 mg capsules"></label>' +
+        '<label>Product name<input name="newName" placeholder="e.g. Amoxicillin capsules"></label>' +
+        '<label>Strength<input name="newStrength" placeholder="e.g. 500 mg, 0.5%, 250 mg/5 ml"></label>' +
         '<label>Counted in<select name="newUnit">' + UNITS.map((u) => "<option>" + u + "</option>").join("") + "</select></label></div>";
     const supplierOptions = db.suppliers.map((x) =>
       '<option value="' + x.id + '"' + (p && p.supplierId === x.id ? " selected" : "") + ">" + esc(x.name) + "</option>").join("");
@@ -1364,7 +1500,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     view.innerHTML =
       '<a class="back" href="' + (p ? "#/product/" + p.id : "#/stock") + '">Back</a>' +
       "<h1>Receive stock</h1>" +
-      '<p class="lede">' + (p ? esc(p.name) + ". " : "") + (order ? "Delivery for the order placed on " + fmtDate(order.orderedOn) + ". " : "") + "Record a delivery from the Goods Received Note. It becomes a new batch on the shelf.</p>" +
+      '<p class="lede">' + (p ? esc(nameOf(p)) + ". " : "") + (order ? "Delivery for the order placed on " + fmtDate(order.orderedOn) + ". " : "") + "Record a delivery from the Goods Received Note. It becomes a new batch on the shelf.</p>" +
       '<section class="scan" aria-labelledby="scan-h"><h2 id="scan-h">Scan the pack</h2>' +
       '<p class="scan-note">Take a clear photo of the side showing the batch number and expiry date. The AI fills in the form, and the photo is saved with the batch.</p>' +
       '<div class="btn-row"><label class="btn scan-btn">Take or upload a photo<input type="file" id="scan-file" accept="image/jpeg,image/png" capture="environment" hidden></label>' +
@@ -1376,7 +1512,13 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
       '<label>Brand / manufacturer<input name="brand" autocomplete="off" placeholder="e.g. Amoxil, GSK"></label>' +
       '<label>Batch number on the pack<input name="batchNo" required autocomplete="off" placeholder="e.g. AMX2304"></label>' +
       '<label>Expiry date<input name="expiry" type="month" required></label>' +
-      '<label>Quantity received' + (p ? " (" + esc(p.unit) + ")" : "") + '<input name="qty" type="number" min="1" inputmode="numeric" required></label>' +
+      '<fieldset class="pricing"><legend>Quantity and price</legend>' +
+      '<p class="hint">Enter cartons and units per carton, and ShelfSafe works out the quantity. For loose units, leave cartons empty and type the quantity.</p>' +
+      '<label>Cartons received<input name="cartons" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 100"></label>' +
+      '<label>Units per carton<input name="perCarton" type="number" min="1" inputmode="numeric" placeholder="e.g. 500" value="' + (p && p.lastPerCarton ? p.lastPerCarton : "") + '"></label>' +
+      '<label>Quantity received' + (p ? " (" + esc(p.unit) + ")" : " (units)") + '<input name="qty" type="number" min="1" inputmode="numeric" required></label>' +
+      '<label>Price per carton (₦)<input name="pricePerCarton" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 20000" value="' + (p && p.lastPricePerCarton ? p.lastPricePerCarton : "") + '"></label>' +
+      '<p class="cost-line" id="cost-line" aria-live="polite"></p></fieldset>' +
       '<label>Date ordered<input name="orderedOn" type="date" max="' + t + '"></label>' +
       '<label>Date received<input name="receivedOn" type="date" value="' + t + '" max="' + t + '" required></label>' +
       '<p class="warn" id="short-dated" hidden></p>' +
@@ -1430,11 +1572,13 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
         if (sel && fullName && !sel.value) {
           const words = String(data.productName || "").toLowerCase().split(/[\s/,+]+/).filter((w) => w.length > 3);
           const strength = String(data.strength || "").toLowerCase().replace(/\s/g, "");
-          const match = db.products.find((x) => words.length && words.every((w) => x.name.toLowerCase().includes(w)) &&
-            (!strength || x.name.toLowerCase().replace(/\s/g, "").includes(strength)));
+          const match = db.products.find((x) => words.length && words.every((w) => nameOf(x).toLowerCase().includes(w)) &&
+            (!strength || nameOf(x).toLowerCase().replace(/\s/g, "").includes(strength)));
           if (match) { sel.value = match.id; sel.dispatchEvent(new Event("change")); sel.classList.add("ai-filled"); filled.push("product"); }
           else {
-            sel.value = "new"; sel.dispatchEvent(new Event("change")); set("newName", fullName, "new product name");
+            sel.value = "new"; sel.dispatchEvent(new Event("change"));
+            set("newName", [data.productName, data.form].filter(Boolean).join(" ") || fullName, "new product name");
+            set("newStrength", String(data.strength || "").trim(), "strength");
             const unit = unitFromForm(data.form);
             if (unit && form.newUnit) { form.newUnit.value = unit; form.newUnit.classList.add("ai-filled"); }
           }
@@ -1478,6 +1622,26 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
       const chosen = productById(sel.value);
       if (chosen) form.supplierId.value = chosen.supplierId;
     });
+    // Cartons x units per carton = quantity; price per carton / units per carton = price per unit (plain arithmetic)
+    const costLine = view.querySelector("#cost-line");
+    const num = (el) => { const v = parseFloat(el.value); return v > 0 ? v : 0; };
+    function unitName() { const pr = productById(form.productId.value); return pr ? pr.unit : (form.newUnit ? form.newUnit.value : "units"); }
+    function updateCost(fromCartons) {
+      const cartons = num(form.cartons), per = num(form.perCarton), price = num(form.pricePerCarton);
+      if (fromCartons && cartons && per) form.qty.value = Math.round(cartons * per);
+      const qty = num(form.qty);
+      const unitCost = price && per ? price / per : 0;
+      const total = cartons && price ? cartons * price : unitCost && qty ? unitCost * qty : 0;
+      costLine.innerHTML = total ? "Total cost: <strong>" + fmtMoney(total) + "</strong>" + (unitCost ? " · " + fmtMoney(unitCost) + " per " + esc(singular(unitName())) : "") : "";
+    }
+    ["cartons", "perCarton"].forEach((n) => form[n].addEventListener("input", () => updateCost(true)));
+    ["qty", "pricePerCarton"].forEach((n) => form[n].addEventListener("input", () => updateCost(false)));
+    if (sel) sel.addEventListener("change", () => {
+      const pr = productById(sel.value);
+      if (pr && pr.lastPerCarton && !form.perCarton.value) form.perCarton.value = pr.lastPerCarton;
+      if (pr && pr.lastPricePerCarton && !form.pricePerCarton.value) form.pricePerCarton.value = pr.lastPricePerCarton;
+      updateCost(true);
+    });
     if (order) {
       form.supplierId.value = order.supplierId;
       form.qty.value = order.qty;
@@ -1499,7 +1663,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
       const qty = parseInt(f.get("qty"), 10);
       const expiryMonth = f.get("expiry"), receivedOn = f.get("receivedOn"), orderedOn = f.get("orderedOn") || "";
       if (!f.get("supplierId")) return toast("Add the supplier first, on the Suppliers page.");
-      if (productId === "new" && !String(f.get("newName") || "").trim()) return toast("Type the new product's name and strength.");
+      if (productId === "new" && !String(f.get("newName") || "").trim()) return toast("Type the new product's name.");
       if (!productId) return toast("Choose a product.");
       if (!batchNo) return toast("Enter the batch number printed on the pack.");
       if (!expiryMonth) return toast("Enter the expiry month and year.");
@@ -1510,15 +1674,26 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
       if (statusOf(expiry) === "expired") return toast("That batch has already expired. It can't be received into stock.");
       if (productId === "new") {
         productId = "p" + Date.now();
-        db.products.push({ id: productId, name: String(f.get("newName")).trim(), unit: f.get("newUnit"), supplierId: f.get("supplierId") });
+        const newName = String(f.get("newName")).trim();
+        db.products.push({ id: productId, name: newName, strength: String(f.get("newStrength") || "").trim() || parseStrength(newName), unit: f.get("newUnit"), supplierId: f.get("supplierId") });
       }
       const prod = productById(productId);
       const supplierId = f.get("supplierId");
       const same = db.batches.find((b) => b.productId === productId && b.batchNo === batchNo && b.expiry === expiry);
       const brand = String(f.get("brand") || "").trim();
+      const cartons = parseFloat(f.get("cartons")) || 0, perCarton = parseInt(f.get("perCarton"), 10) || 0, pricePerCarton = parseFloat(f.get("pricePerCarton")) || 0;
+      const unitCost = pricePerCarton && perCarton ? pricePerCarton / perCarton : 0;
+      const totalCost = cartons && pricePerCarton ? cartons * pricePerCarton : unitCost ? unitCost * qty : 0;
+      const costs = {};
+      if (cartons) costs.cartons = cartons;
+      if (perCarton) costs.unitsPerCarton = perCarton;
+      if (pricePerCarton) costs.pricePerCarton = pricePerCarton;
+      if (unitCost) costs.unitCost = unitCost;
       let batchId;
-      if (same) { same.qty += qty; batchId = same.id; if (brand && !same.brand) same.brand = brand; }
-      else { batchId = "b" + Date.now(); db.batches.push({ id: batchId, productId, batchNo, expiry, qty, receivedOn, supplierId, brand }); }
+      if (same) { same.qty += qty; batchId = same.id; if (brand && !same.brand) same.brand = brand; if (unitCost && !unitCostOf(same)) Object.assign(same, costs); }
+      else { batchId = "b" + Date.now(); db.batches.push(Object.assign({ id: batchId, productId, batchNo, expiry, qty, receivedOn, supplierId, brand }, costs)); }
+      if (perCarton) prod.lastPerCarton = perCarton;
+      if (pricePerCarton) prod.lastPricePerCarton = pricePerCarton;
       if (scannedPhotos.length) {
         const target = db.batches.find((b) => b.id === batchId);
         target.hasPhoto = true;
@@ -1527,7 +1702,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
           putPhoto(i ? batchId + "#" + (i + 1) : batchId, blob).catch(() => toast("A photo couldn't be saved on this device.")));
         delete photoUrls[batchId]; delete photoUrls[batchId + "#2"];
       }
-      db.receipts.push({ id: "r" + Date.now(), productId, batchNo, expiry, supplierId, qty, orderedOn, receivedOn });
+      db.receipts.push(Object.assign({ id: "r" + Date.now(), productId, batchNo, expiry, supplierId, qty, orderedOn, receivedOn }, costs, totalCost ? { totalCost } : {}));
       if (order) { order.status = "received"; order.receivedOn = receivedOn; }
       db.isSample = false;
       save();
@@ -1586,7 +1761,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     view.innerHTML =
       '<a class="back" href="#/product/' + p.id + '">Back</a>' +
       "<h1>Issue stock</h1>" +
-      '<p class="lede">' + esc(p.name) + ". ShelfSafe takes it from the batch that expires soonest (FEFO). Expired batches are never issued. " +
+      '<p class="lede">' + esc(nameOf(p)) + ". ShelfSafe takes it from the batch that expires soonest (FEFO). Expired batches are never issued. " +
       avail.toLocaleString() + " " + esc(p.unit) + " available.</p>" +
       '<form class="form" id="issue-form" novalidate>' +
       '<label>Quantity (' + esc(p.unit) + ')<input name="qty" type="number" min="1" max="' + avail + '" inputmode="numeric" required></label>' +
@@ -1642,7 +1817,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
             '<a class="btn btn-small" target="_blank" rel="noopener" href="' + waLink(sup.phone, supplierMessage(sup, p, b)) + '">WhatsApp supplier</a></div>'
           : "";
         return '<li class="reminder"><div class="reminder-top"><div>' +
-          '<a class="row-title" href="#/product/' + p.id + '">' + esc(p.name) + "</a>" +
+          '<a class="row-title" href="#/product/' + p.id + '">' + esc(nameOf(p)) + "</a>" +
           '<div class="row-meta">Batch ' + esc(b.batchNo) + " · " + b.qty.toLocaleString() + " " + esc(p.unit) + " · expires " + fmtDate(b.expiry) + "</div>" +
           "</div><div>" + stamp(b.expiry) + "</div></div>" + contact + "</li>";
       }).join("");
@@ -1651,12 +1826,27 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
         '<ul class="ledger">' + rows + "</ul>";
     }).join("");
 
-    const reorder = db.products.filter(needsReorder);
+    const outList = db.products.map((p) => ({ p, o: outOfStockSince(p) })).filter((x) => x.o && !x.o.never)
+      .sort((a, b) => b.o.days - a.o.days);
+    const outHtml = outList.length ? '<div class="group-head"><h2>Out of stock</h2><span class="count">' + outList.length + "</span></div>" +
+      '<p class="group-note">No usable stock left. Restock these first, longest out at the top.</p><ul class="ledger">' +
+      outList.map(({ p, o }) => {
+        const l = levelsOf(p), sup = supplierOf(p);
+        return '<li class="reminder"><a class="row-title" href="#/product/' + p.id + '">' + esc(nameOf(p)) + "</a>" +
+          '<div class="row-meta"><strong class="s-expired">' + oosText(o) + "</strong> · since " + fmtDate(o.since) +
+          (l.onOrder ? " · " + fmtNum(l.onOrder) + " " + esc(p.unit) + " on order" : "") + "</div>" +
+          '<div class="btn-row">' + (l.onOrder ? "" : '<a class="btn btn-small" href="#/order/' + p.id + '">Place order</a>') +
+          (sup ? '<a class="btn btn-quiet btn-small" href="' + telLink(sup.phone) + '">Call ' + esc(sup.contact || sup.name) + "</a>" : "") + "</div></li>";
+      }).join("") + "</ul>" : "";
+    const reqs = openRequests();
+    const reqHtml = reqs.length ? '<div class="group-head"><h2>Requests for new drugs</h2><span class="count">' + reqs.length + "</span></div>" +
+      '<p class="group-note">Drugs customers asked for that you don\'t stock yet. <a href="#/requests">See requests</a></p>' : "";
+    const reorder = db.products.filter((p) => needsReorder(p) && !outOfStockSince(p));
     const reorderHtml = reorder.length ? '<div class="group-head"><h2>Reorder now</h2><span class="count">' + reorder.length + "</span></div>" +
       '<p class="group-note">Stock is at or below the reorder level and nothing is on order.</p><ul class="ledger">' +
       reorder.map((p) => {
         const l = levelsOf(p); const sup = supplierOf(p);
-        return '<li class="reminder"><a class="row-title" href="#/product/' + p.id + '">' + esc(p.name) + "</a>" +
+        return '<li class="reminder"><a class="row-title" href="#/product/' + p.id + '">' + esc(nameOf(p)) + "</a>" +
           '<div class="row-meta"><strong class="' + LEVEL[l.status].cls + '">' + LEVEL[l.status].label + "</strong> · " + fmtNum(l.usable) + " on hand, reorder level " +
           fmtNum(l.reorderLevel) + " · suggested order " + fmtNum(l.reorderQty) + " " + esc(p.unit) + "</div>" +
           '<div class="btn-row"><a class="btn btn-small" href="#/order/' + p.id + '">Place order</a>' +
@@ -1668,14 +1858,85 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
         const p = productById(o.productId); if (!p) return "";
         const sup = db.suppliers.find((x) => x.id === o.supplierId);
         const d = Math.round((parse(o.expectedOn) - today()) / DAY);
-        return '<li class="reminder"><a class="row-title" href="#/product/' + p.id + '">' + esc(p.name) + "</a>" +
+        return '<li class="reminder"><a class="row-title" href="#/product/' + p.id + '">' + esc(nameOf(p)) + "</a>" +
           '<div class="row-meta">' + fmtNum(o.qty) + " " + esc(p.unit) + " from " + esc(sup ? sup.name : "supplier") + " · " +
           (d < 0 ? '<strong class="s-expired">overdue by ' + plural(-d, "day", "days") + "</strong>" : "expected " + fmtDate(o.expectedOn)) + "</div></li>";
       }).join("") + "</ul>" : "";
     view.innerHTML = "<h1>Reminders</h1>" +
-      '<p class="lede">What to reorder, what you\'re waiting for, and batches that have expired or will expire within 6 months.</p>' +
-      reorderHtml + ordersHtmlAll +
-      (html || (reorderHtml || ordersHtmlAll ? "" : '<p class="empty">Nothing needs attention. Well done.</p>'));
+      '<p class="lede">What\'s out of stock, what to reorder, what you\'re waiting for, and batches that have expired or will expire within 6 months.</p>' +
+      outHtml + reorderHtml + ordersHtmlAll + reqHtml +
+      (html || (outHtml || reorderHtml || ordersHtmlAll || reqHtml ? "" : '<p class="empty">Nothing needs attention. Well done.</p>'));
+  }
+
+  /* ---------- Requests for new drugs ---------- */
+  function renderRequests() {
+    const all = db.requests || [];
+    const open = all.filter((r) => r.status === "open").sort((a, b) => (b.count || 1) - (a.count || 1) || a.date.localeCompare(b.date));
+    const done = all.filter((r) => r.status !== "open").sort((a, b) => (b.doneOn || b.date).localeCompare(a.doneOn || a.date)).slice(0, 10);
+    const item = (r) => '<li class="reminder"><div class="reminder-top"><div><span class="row-title">' + esc(r.name + (r.strength ? " " + r.strength : "")) + "</span>" +
+      '<div class="row-meta">Asked for ' + plural(r.count || 1, "time", "times") + " · first on " + fmtDate(r.date) + (r.requestedBy ? " · added by " + esc(r.requestedBy) : "") + "</div>" +
+      (r.note ? '<div class="row-meta">' + esc(r.note) + "</div>" : "") + "</div></div>" +
+      '<div class="btn-row"><button class="btn btn-quiet btn-small req-plus" data-id="' + r.id + '">Asked again (+1)</button>' +
+      '<a class="btn btn-small" href="#/requests/stock/' + r.id + '">Add and order</a>' +
+      '<button class="btn btn-quiet btn-small req-decline" data-id="' + r.id + '">Not stocking</button></div></li>';
+    view.innerHTML = '<a class="back" href="#/stock">Back to stock</a>' +
+      "<h1>Requests for new drugs</h1>" +
+      '<p class="lede">Drugs customers ask for that you don\'t stock yet. The most-asked are at the top, so you know what\'s worth ordering.</p>' +
+      '<form class="form" id="request-form"><label>Drug name<input name="name" required placeholder="e.g. Esomeprazole tablets"></label>' +
+      '<label>Strength<input name="strength" placeholder="e.g. 40 mg"></label>' +
+      '<label>Note<input name="note" placeholder="e.g. asked for by 3 customers this week"></label>' +
+      '<label>Your name<input name="requestedBy" autocomplete="name" value="' + esc(lsGet("shelfsafe.myname") || "") + '"></label>' +
+      '<div class="btn-row"><button class="btn" type="submit">Add request</button></div></form>' +
+      '<div class="group-head"><h2>Open requests</h2><span class="count">' + open.length + "</span></div>" +
+      '<ul class="ledger">' + (open.map(item).join("") || '<li class="empty">No open requests.</li>') + "</ul>" +
+      (done.length ? '<div class="group-head"><h2>Recently closed</h2></div><ul class="ledger">' + done.map((r) =>
+        '<li class="reminder"><span class="row-title">' + esc(r.name + (r.strength ? " " + r.strength : "")) + "</span>" +
+        '<div class="row-meta">' + (r.status === "ordered" ? "Added to stock list" + (r.productId && productById(r.productId) ? ' · <a href="#/product/' + r.productId + '">open</a>' : "") : "Not stocking") +
+        (r.doneOn ? " · " + fmtDate(r.doneOn) : "") + "</div></li>").join("") + "</ul>" : "");
+    view.querySelector("#request-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const f = e.target, name = f.name.value.trim(), strength = f.strength.value.trim();
+      if (!name) return toast("Type the drug's name.");
+      const who = f.requestedBy.value.trim(); if (who) lsSet("shelfsafe.myname", who);
+      const same = open.find((r) => r.name.toLowerCase() === name.toLowerCase() && (r.strength || "").toLowerCase() === strength.toLowerCase());
+      if (same) { same.count = (same.count || 1) + 1; toast("Already requested: counted once more"); }
+      else { db.requests.push({ id: "q" + Date.now(), name, strength, note: f.note.value.trim(), requestedBy: who, count: 1, date: iso(today()), status: "open" }); toast("Request added"); }
+      db.isSample = false; save(); renderRequests();
+    });
+    view.querySelectorAll(".req-plus").forEach((b) => b.addEventListener("click", () => {
+      const r = db.requests.find((x) => x.id === b.dataset.id); if (!r) return;
+      r.count = (r.count || 1) + 1; save(); renderRequests(); toast("Counted: asked for " + plural(r.count, "time", "times"));
+    }));
+    view.querySelectorAll(".req-decline").forEach((b) => b.addEventListener("click", () => {
+      const r = db.requests.find((x) => x.id === b.dataset.id); if (!r || !confirm("Mark " + r.name + " as not stocking?")) return;
+      r.status = "declined"; r.doneOn = iso(today()); save(); renderRequests(); updateCount();
+    }));
+  }
+  // Turn a request into a product on the stock list, then go straight to Place order
+  function renderRequestStock(id) {
+    const r = (db.requests || []).find((x) => x.id === id && x.status === "open");
+    if (!r) { location.hash = "#/requests"; return; }
+    view.innerHTML = '<a class="back" href="#/requests">Back</a><h1>Add and order</h1>' +
+      '<p class="lede">Add ' + esc(r.name) + " to your stock list, then record the order you send to the supplier.</p>" +
+      (db.suppliers.length ? "" : '<p class="warn">Add a supplier first, on the <a href="#/suppliers">Suppliers</a> page.</p>') +
+      '<form class="form" id="req-stock-form"><label>Product name<input name="name" value="' + esc(r.name) + '" required></label>' +
+      '<label>Strength<input name="strength" value="' + esc(r.strength || "") + '"></label>' +
+      '<label>Counted in<select name="unit">' + UNITS.map((u) => "<option>" + u + "</option>").join("") + "</select></label>" +
+      '<label>Supplier<select name="supplierId">' + db.suppliers.map((x) => '<option value="' + x.id + '">' + esc(x.name) + "</option>").join("") + "</select></label>" +
+      '<div class="btn-row"><button class="btn" type="submit">Add and place order</button></div></form>';
+    const guess = unitFromForm(r.name); if (guess) view.querySelector("[name=unit]").value = guess;
+    view.querySelector("#req-stock-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const f = e.target, name = f.name.value.trim();
+      if (!name) return toast("Type the product name.");
+      if (!f.supplierId.value) return toast("Add the supplier first, on the Suppliers page.");
+      const pid = "p" + Date.now();
+      db.products.push({ id: pid, name, strength: f.strength.value.trim() || parseStrength(name), unit: f.unit.value, supplierId: f.supplierId.value });
+      r.status = "ordered"; r.productId = pid; r.doneOn = iso(today());
+      db.isSample = false; save(); updateCount();
+      toast(name + " added to your stock list");
+      location.hash = "#/order/" + pid;
+    });
   }
 
   /* ---------- Suppliers ---------- */
@@ -1683,7 +1944,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     const rows = db.suppliers.map((s) => {
       const prods = db.products.filter((p) => p.supplierId === s.id);
       const plist = prods.length
-        ? '<ul class="supplied">' + prods.map((p) => '<li><a href="#/product/' + p.id + '">' + esc(p.name) + "</a></li>").join("") + "</ul>"
+        ? '<ul class="supplied">' + prods.map((p) => '<li><a href="#/product/' + p.id + '">' + esc(nameOf(p)) + "</a></li>").join("") + "</ul>"
         : '<p class="phone">No products linked yet.</p>';
       return '<li class="supplier-block"><div class="supplier-line"><div>' +
         '<p class="company">' + esc(s.name) + "</p>" +
@@ -1923,6 +2184,22 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     "scan the pack": "Photograph the pack and the AI reads the batch number, expiry date and name for you. On a capable laptop it works offline, on the device.",
     "use laptop camera": "Scan the pack with this computer's webcam instead of choosing a photo file.",
     "brand / manufacturer": "The brand name and the company that made this batch. The same medicine can come from different makers.",
+    "strength": "How strong each dose is, as printed on the pack: for example 500 mg, 0.5% or 250 mg/5 ml.",
+    "cartons received": "How many cartons (or outer packs) arrived. Leave empty if you're counting loose units.",
+    "units per carton": "How many tablets, bottles or packs are in one carton. ShelfSafe multiplies it by the cartons to get the quantity.",
+    "price per carton": "What you paid for one carton, in naira. ShelfSafe works out the price per unit and the total cost.",
+    "stock value": "What the usable stock on hand cost you, worked out from the prices you entered when receiving it.",
+    "out of stock": "No usable stock left (expired stock doesn't count), and how many days it's been out.",
+    "requests": "Drugs customers ask for that you don't stock yet. Count how often they're asked for, then add and order them.",
+    "requests for new drugs": "Drugs customers ask for that you don't stock yet. The most-asked are at the top.",
+    "open requests": "Requests still waiting for a decision: order the drug, or mark it as not stocking.",
+    "recently closed": "Requests you've added to the stock list or decided not to stock.",
+    "add and order": "Add this drug to your stock list, then record the order you send to the supplier.",
+    "drug name": "The name of the drug customers asked for.",
+    "note": "Anything useful, such as who asked or how often.",
+    "your name": "Your name, so others know who added the request.",
+    "product name": "The name of the medicine, without the strength (that has its own box).",
+    "usual supplier": "The company you normally buy this product from.",
     "account": "Your pharmacy's sign-in, and where its records are backed up. Each pharmacy only ever sees its own records.",
     "sign in": "Open your pharmacy's own records with your email and password.",
     "create an account": "Set up ShelfSafe for your pharmacy, with its own private records backed up to the cloud.",
@@ -1973,7 +2250,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     if (!b) return;
     const batch = db.batches.find((x) => x.id === b.dataset.open);
     const prod = batch && productById(batch.productId);
-    openPhoto(b.dataset.open, prod ? prod.name + ", batch " + batch.batchNo + (batch.brand ? " (" + batch.brand + ")" : "") : "Pack photo");
+    openPhoto(b.dataset.open, prod ? nameOf(prod) + ", batch " + batch.batchNo + (batch.brand ? " (" + batch.brand + ")" : "") : "Pack photo");
   });
 
   /* ---------- Routing ---------- */
@@ -1986,6 +2263,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
   function route() {
     const parts = (location.hash || "#/stock").slice(2).split("/");
     let page = parts[0] || "stock";
+    normalizeDb(db);
     const AUTH_PAGES = ["welcome", "signin", "signup"];
     if (!mode && !AUTH_PAGES.includes(page)) page = "welcome";          // first visit: choose how to start
     if (mode === "account" && AUTH_PAGES.includes(page)) page = "stock"; // already signed in
@@ -1993,7 +2271,7 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     const accTab = document.getElementById("account-tab");
     accTab.textContent = mode === "account" ? "Account" : "Sign in";
     document.querySelectorAll(".tabs a").forEach((a) => {
-      if (a.dataset.tab === page || (["product", "receive", "issue", "order"].includes(page) && a.dataset.tab === "stock")) a.setAttribute("aria-current", "page");
+      if (a.dataset.tab === page || (["product", "receive", "issue", "order", "requests"].includes(page) && a.dataset.tab === "stock")) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
     if (page === "product") renderProduct(parts[1]);
@@ -2003,6 +2281,8 @@ dialog.cam video { display: block; width: 100%; max-height: 65vh; background: #0
     else if (page === "reminders") renderReminders();
     else if (page === "suppliers") renderSuppliers();
     else if (page === "account") renderAccount();
+    else if (page === "requests" && parts[1] === "stock") renderRequestStock(parts[2]);
+    else if (page === "requests") renderRequests();
     else if (page === "welcome") renderWelcome();
     else if (page === "signin") renderSignin();
     else if (page === "signup") renderSignup();

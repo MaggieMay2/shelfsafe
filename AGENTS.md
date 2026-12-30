@@ -8,7 +8,7 @@ Hackathon: #BuildHybridAI 2026 (Devpost). Deadline Mon 30 Nov 2026, 2:00 PM PT (
 
 Done statement: A pharmacist can photograph a drug pack, have the app fill in its name, batch and expiry date (on-device when possible, cloud otherwise), and see which products expire within 6 and 3 months, which need reordering, and contact the supplier in one tap.
 
-## Status (23 Nov 2026)
+## Status (30 Dec 2026)
 Built, deployed and tested on the live site (https://maggiemay2.github.io/shelfsafe/):
 - Stock list: products sorted by soonest expiry, colour-coded expiry stamp, batches numbered by arrival (Batch 1 = oldest) with date received, stock-level badge, filters, search, reminder banner.
 - Product page: batches in FEFO order ("Issue first" skips expired batches), stock-level panel with gauge (safety / reorder zone / healthy / overstock), AMC, months of stock, lead time, safety stock, reorder level, maximum stock, suggested order, ordering-period projection, expiry risk, orders waiting for delivery, supplier contact, recent movements.
@@ -26,6 +26,8 @@ Built, deployed and tested on the live site (https://maggiemay2.github.io/shelfs
 - Installable app (24 Nov): manifest.webmanifest, sw.js (service worker) and 3 icons. Opens offline once visited. "Install app" button on the Stock page; Chrome's menu works too.
 - Accounts (24 Nov): first visit shows a welcome page: Create an account, Sign in, or Try with sample data (no account; for judges). Firebase Authentication (email + password, password reset). Each pharmacy's records are kept in this browser (localStorage "shelfsafe.acct.{uid}") and backed up to Cloud Firestore at pharmacies/{uid} (profile) and pharmacies/{uid}/data/{suppliers|products|batches|receipts|issues|orders|removals|settings} as {value: ...}. Changes sync about 1 second after saving; offline changes are queued (Firestore persistent cache) and sent when back online. Newest copy wins (updatedAt) when the app opens. Account page: pharmacy name, sync status, Back up now, Sign out. A new account starts empty; existing own records on the device can be brought in at sign-up. Pack photos stay on the device (Cloud Storage would need the paid plan).
 - Firestore security rules: a signed-in user can read and write only pharmacies/{their uid} and below.
+- Hackathon: submitted to #BuildHybridAI on 30 Nov 2026. Judging ended 16 Dec; changes are allowed again.
+- Round 2, step 1 (30 Dec): cartons, units per carton and price per carton on Receive stock (quantity and total cost worked out; batch unitCost, pricePerCarton, unitsPerCarton, totalCost on receipts; product remembers lastPerCarton and lastPricePerCarton). Stock value and expiry-risk value in naira on the product page; estimated cost on Place order. Out-of-stock tracking worked out from records (last issue, removal or expiry): "Out of stock for N days" on the stock list, product page, an Out of stock filter and a Reminders group. Requests for new drugs (db.requests: name, strength, note, requestedBy, count, status open/ordered/declined) with +1, Add and order, Not stocking. Separate strength field on products (parsed from older names; nameOf() shows name + strength); Edit product details form. Search dropdown: product name, brand, strength, supplier, expiry date.
 - Security: App Check with a Fraud Defense (reCAPTCHA Enterprise) key for maggiemay2.github.io. Browser API key restricted to https://maggiemay2.github.io/* (API list left at Firebase's default).
 - Tested: cloud scanning works on an Android phone and in an incognito window on a laptop (Ciprofloxacin and Esomeprazole packs read correctly).
 
@@ -34,6 +36,10 @@ Known issues:
 - "Model is experiencing high demand" is temporary on Google's side; handled by the retries.
 - On Ifeoma's Android phone, Chrome's menu shows no Install / Add to Home screen option, although the app meets Chrome's install requirements. Installing works on the laptop.
 - Limits of the account version: one login per pharmacy (no separate staff logins yet); no live sync between two devices open at the same time (the newest copy wins when the app opens); each Firestore document is limited to 1 MB, so a very long issue history will need splitting later.
+
+## Round 2 plan
+Full design in the Claude doc "ShelfSafe Round 2: branches, staff logins and approvals". Decisions: branches with private records, owner sees all; up to 3 approvers per branch, any one approval is enough; every order needs approval (before sending) and every delivery needs clearing (problem lines marked Incomplete, Oversupplied, Spoilt or Return, with a WhatsApp message to the supplier); approvers may approve their own orders; job titles on all records; only approvers and the owner print reports.
+Build order: 1 quick wins (done) · 2 new record layout (one Firestore document per item; existing accounts become an establishment with a "Main branch") · 3 branches · 4 staff logins and roles (email invites with verification) · 5 order approval · 6 delivery clearance · 7 all-branches overview · 8 printable activity reports (month, quarter, year). After step 8: remind Ifeoma about transfers between branches.
 
 ## Next (in order)
 1. Test on-device scanning on a borrowed capable laptop (Thu 26 / Fri 27 Nov) and record it: "Read on this device", then Wi-Fi off and a second scan still works.
